@@ -141,7 +141,7 @@ onBeforeUnmount(() => {
                             @click="selectConversation(conversation)"
                         >
                             <span class="flex items-center justify-between gap-2">
-                                <span class="truncate text-sm font-medium">Visitor {{ conversation.uuid.slice(0, 8) }}</span>
+                                <span class="truncate text-sm font-medium">Visitor {{conversation.Customer?.name ? (conversation.Customer?.name + ' ' + conversation.Customer?.uuid.slice(0, 8)) : conversation.uuid.slice(0, 8) }}</span>
                                 <span
                                     v-if="conversation.unread_count"
                                     class="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-semibold text-white"
@@ -161,7 +161,7 @@ onBeforeUnmount(() => {
 
                 <section class="flex min-h-[65vh] flex-col">
                     <div v-if="selectedConversation" class="border-b border-gray-200 px-5 py-3">
-                        <h3 class="font-semibold">Visitor {{ selectedConversation.uuid.slice(0, 8) }}</h3>
+                        <h3 class="font-semibold">Visitor {{selectedConversation.Customer?.name ? (selectedConversation.Customer?.name + ' ' + selectedConversation.Customer?.uuid.slice(0, 8)) : selectedConversation.uuid.slice(0, 8) }}</h3>
                         <p class="text-xs text-gray-500">{{ selectedConversation.status }}</p>
                     </div>
 

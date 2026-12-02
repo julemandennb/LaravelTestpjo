@@ -75,6 +75,7 @@ class SupportInboxController extends Controller
     {
         return [
             'uuid' => $conversation->uuid,
+            'Customer' => $conversation->user?->only(['uuid', 'name', 'email']),
             'status' => $conversation->status,
             'unread_count' => $conversation->unread_count ?? 0,
             'updated_at' => $conversation->updated_at?->toISOString(),
