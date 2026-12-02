@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\ServerHealthController;
 use App\Http\Controllers\Admin\StatisticsDashboardController;
+use App\Http\Controllers\Admin\SupportInboxController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -29,6 +30,10 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('permission:livechatDashboard')->group(function () {
         Route::get('/livechat',[LiveChatController::class, 'index'])->name('livechat.index');
+        Route::get('/livechat/support', [SupportInboxController::class, 'index'])->name('livechat.support.index');
+        Route::get('/livechat/support/conversations', [SupportInboxController::class, 'list'])->name('livechat.support.conversations');
+        Route::get('/livechat/support/{conversation}', [SupportInboxController::class, 'show'])->name('livechat.support.show');
+        Route::post('/livechat/support/{conversation}/messages', [SupportInboxController::class, 'send'])->name('livechat.support.send');
         Route::get('/livechat/{user}',[LiveChatController::class, 'chat'])->name('livechat.chat');
         Route::post('/livechat/{user}',[LiveChatController::class, 'send'])->name('livechat.send');
 

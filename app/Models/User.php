@@ -105,6 +105,11 @@ class User extends Authenticatable
         return $this->hasMany(ChatMessage::class, 'receiver_id');
     }
 
+    public function supportMessages(): HasMany
+    {
+        return $this->hasMany(SupportMessage::class, 'sender_id');
+    }
+
    public function scopeMostActive($query, int $limit = 10)
     {
         return $query

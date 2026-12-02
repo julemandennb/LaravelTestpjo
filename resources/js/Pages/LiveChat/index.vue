@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue'
 import { Head } from '@inertiajs/vue3';
@@ -33,6 +34,14 @@ const UserID = ref('');
 
         <div class="py-12">
             <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
+                <div class="mb-4 flex justify-end">
+                    <Link
+                        :href="route('livechat.support.index')"
+                        class="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                    >
+                        Customer Support Inbox
+                    </Link>
+                </div>
                 <div
                     class="overflow-hidden bg-white shadow-sm sm:rounded-lg flex"
                 >

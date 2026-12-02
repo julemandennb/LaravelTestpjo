@@ -4,6 +4,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch, onBeforeUnmount } from 'vue';
 import axios from 'axios';
 import CartIcon from '@/Svg/CartIcon.vue';
+import ShopChatWidget from '@/Components/ShopChatWidget.vue';
 
 const page = usePage();
 
@@ -408,5 +409,6 @@ const authUser = computed(() => page.props.auth?.user);
             </div>
         </footer>
 
+        <ShopChatWidget />
     </div>
 </template>
