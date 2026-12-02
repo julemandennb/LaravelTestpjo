@@ -6,12 +6,20 @@ use App\Http\Controllers\Shop\CartController;
 use App\Http\Controllers\Shop\CheckoutController;
 use App\Http\Controllers\Shop\ProduktController;
 use App\Http\Controllers\Shop\ShopController;
+use App\Http\Controllers\Shop\SupportChatController;
 use App\Http\Controllers\Shop\TrackingController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Customer\CustomerOrderController;
 
 
 Route::get('/', [ShopController::class,'index'])->name("shop");
+
+Route::prefix('support-chat')->name('support-chat.')->group(function () {
+    Route::get('/session', [SupportChatController::class, 'session'])->name('session');
+    Route::post('/session', [SupportChatController::class, 'start'])->middleware('throttle:10,1')->name('start');
+    Route::post('/messages', [SupportChatController::class, 'send'])->middleware('throttle:10,1')->name('messages.send');
+    Route::patch('/seen', [SupportChatController::class, 'markSeen'])->name('seen');
+});
 
 Route::prefix('shop')->name('shop.')->group(function () {
 

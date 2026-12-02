@@ -23,3 +23,7 @@ Broadcast::channel('orders.all.{receiver_uuid}', function (User $user, $receiver
 Broadcast::channel('orders.all', function (User $user) {
     return $user->hasPermissionTo('canGetAllOrderChat');
 });
+
+Broadcast::channel('support.inbox', function (?User $user) {
+    return $user?->hasPermissionTo('livechatDashboard') ?? false;
+});
