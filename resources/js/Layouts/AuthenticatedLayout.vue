@@ -1,13 +1,73 @@
 <script setup>
-import { ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
+const page = usePage();
+const unreadMessageCounts = ref({
+    orders: 0,
+    livechat: 0,
+    canViewOrders: false,
+    canViewLivechat: false,
+    ...page.props.unreadMessageCounts,
+});
+
+watch(() => page.props.unreadMessageCounts, (counts) => {
+    unreadMessageCounts.value = {
+        orders: 0,
+        livechat: 0,
+        canViewOrders: false,
+        canViewLivechat: false,
+        ...counts,
+    };
+});
+
+function receiveOrderMessage(message) {
+    if (message.sender_type === 'customer') {
+        unreadMessageCounts.value.orders++;
+    }
+}
+
+function receiveSupportMessage(message) {
+    if (message.sender_type === 'customer') {
+        unreadMessageCounts.value.livechat++;
+    }
+}
+
+function clearUnreadMessages(event) {
+    const { type, count } = event.detail ?? {};
+    if (type in unreadMessageCounts.value) {
+        unreadMessageCounts.value[type] = Math.max(
+            0,
+            unreadMessageCounts.value[type] - Number(count || 0),
+        );
+    }
+}
+
+onMounted(() => {
+    if (unreadMessageCounts.value.canViewOrders) {
+        window.Echo.private('orders.all').listen('.OrderChatMessageSent', receiveOrderMessage);
+    }
+    if (unreadMessageCounts.value.canViewLivechat) {
+        window.Echo.private('support.inbox').listen('.SupportMessageSent', receiveSupportMessage);
+    }
+    window.addEventListener('admin-unread-messages-read', clearUnreadMessages);
+});
+
+onBeforeUnmount(() => {
+    if (unreadMessageCounts.value.canViewOrders) {
+        window.Echo.leave('orders.all');
+    }
+    if (unreadMessageCounts.value.canViewLivechat) {
+        window.Echo.leave('support.inbox');
+    }
+    window.removeEventListener('admin-unread-messages-read', clearUnreadMessages);
+});
 </script>
 
 <template>
@@ -43,14 +103,30 @@ const showingNavigationDropdown = ref(false);
                                     :href="route('order.index')"
                                     :active="route().current('order.index')"
                                 >
-                                    Orders
+                                    <span>Orders</span>
+                                    <span
+                                        v-if="unreadMessageCounts.orders"
+                                        class="ms-2 inline-flex min-w-5 items-center justify-center rounded-full bg-orange-600 px-1.5 py-0.5 text-xs font-semibold leading-none text-white"
+                                        :aria-label="`${unreadMessageCounts.orders} unread order messages`"
+                                    >{{ unreadMessageCounts.orders }}</span>
                                 </NavLink>
 
                                 <NavLink
-                                    :href="route('livechat.index')"
-                                    :active="route().current('livechat.index')"
+                                    :href="route('livechat.support.index')"
+                                    :active="route().current('livechat.support.index')"
                                 >
-                                Livechat
+                                    <span>Livechat</span>
+                                    <span
+                                        v-if="unreadMessageCounts.livechat"
+                                        class="ms-2 inline-flex min-w-5 items-center justify-center rounded-full bg-orange-600 px-1.5 py-0.5 text-xs font-semibold leading-none text-white"
+                                        :aria-label="`${unreadMessageCounts.livechat} unread support messages`"
+                                    >{{ unreadMessageCounts.livechat }}</span>
+                                </NavLink>
+                                <NavLink
+                                    :href="route('livechat.index')"
+                                    :active="route().current('livechat.index') || route().current('livechat.chat')"
+                                >
+                                    Direct chats
                                 </NavLink>
                                 <NavLink
                                     :href="route('activityLog.index')"
@@ -176,6 +252,30 @@ const showingNavigationDropdown = ref(false);
                             :active="route().current('dashboard')"
                         >
                             Dashboard
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            :href="route('order.index')"
+                            :active="route().current('order.index')"
+                        >
+                            <span class="flex items-center justify-between">
+                                Orders
+                                <span v-if="unreadMessageCounts.orders" class="rounded-full bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white">{{ unreadMessageCounts.orders }}</span>
+                            </span>
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            :href="route('livechat.support.index')"
+                            :active="route().current('livechat.support.index')"
+                        >
+                            <span class="flex items-center justify-between">
+                                Livechat
+                                <span v-if="unreadMessageCounts.livechat" class="rounded-full bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white">{{ unreadMessageCounts.livechat }}</span>
+                            </span>
+                        </ResponsiveNavLink>
+                        <ResponsiveNavLink
+                            :href="route('livechat.index')"
+                            :active="route().current('livechat.index') || route().current('livechat.chat')"
+                        >
+                            Direct chats
                         </ResponsiveNavLink>
                     </div>
 

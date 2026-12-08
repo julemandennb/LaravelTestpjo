@@ -4,12 +4,56 @@ import Label from '@/Components/Label.vue';
 import { Head, router, useForm } from '@inertiajs/vue3';
 import {formatDato} from '@/help/FormatFun.js';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 
 const props = defineProps({
     orderList: Object,
     statusList: Array,
     filters: Object,
+    canViewOrderChats: Boolean,
+});
+
+const unreadCounts = ref(Object.fromEntries(
+    props.orderList.data.map((item) => [item.uuid, item.unread_customer_chat_messages_count ?? 0]),
+));
+
+watch(() => props.orderList.data, (orders) => {
+    unreadCounts.value = Object.fromEntries(
+        orders.map((item) => [item.uuid, item.unread_customer_chat_messages_count ?? 0]),
+    );
+});
+
+function receiveOrderMessage(message) {
+    if (message.sender_type !== 'customer' || !(message.order_uuid in unreadCounts.value)) {
+        return;
+    }
+
+    unreadCounts.value[message.order_uuid]++;
+}
+
+function clearOrderUnreadMessages(event) {
+    const { type, count, orderUuid } = event.detail ?? {};
+    if (type === 'orders' && orderUuid in unreadCounts.value) {
+        unreadCounts.value[orderUuid] = Math.max(
+            0,
+            unreadCounts.value[orderUuid] - Number(count || 0),
+        );
+    }
+}
+
+onMounted(() => {
+    window.addEventListener('admin-unread-messages-read', clearOrderUnreadMessages);
+    if (props.canViewOrderChats) {
+        window.Echo.private('orders.all').listen('.OrderChatMessageSent', receiveOrderMessage);
+    }
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('admin-unread-messages-read', clearOrderUnreadMessages);
+    if (props.canViewOrderChats) {
+        window.Echo.leave('orders.all');
+    }
 });
 
 const goToPage = (url) => {
@@ -48,7 +92,7 @@ const status = (event) => {
 };
 
 const sortBy = (column) => {
-    let direction = 'asc';
+    let direction = column === 'unread_messages' ? 'desc' : 'asc';
 
     if (props.filters?.sort === column) {
         direction = props.filters.direction === 'asc' ? 'desc' : 'asc';
@@ -61,6 +105,7 @@ const sortBy = (column) => {
             sort: column,
             direction: direction,
             per_page: props.filters?.per_page ?? 10,
+            status: props.filters?.status ?? 'all',
         },
         {
             preserveState: true,
@@ -167,6 +212,17 @@ const MakeNewOrder = () =>{
                                         status
                                     </th>
 
+                                    <th
+                                        v-if="canViewOrderChats"
+                                        class="px-4 py-2 border text-center cursor-pointer"
+                                        @click="sortBy('unread_messages')"
+                                    >
+                                        Chat
+                                        <span v-if="filters?.sort === 'unread_messages'">
+                                            {{ filters.direction === 'asc' ? '↑' : '↓' }}
+                                        </span>
+                                    </th>
+
 
                                     <th
                                         class="px-4 py-2 border text-center cursor-pointer"
@@ -215,6 +271,18 @@ const MakeNewOrder = () =>{
                                         <Label>{{ item.status }}</Label>
                                     </td>
 
+                                    <td v-if="canViewOrderChats" class="px-4 py-2 border text-center">
+                                        <span
+                                            v-if="unreadCounts[item.uuid]"
+                                            class="inline-flex items-center gap-2 rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-800"
+                                            :aria-label="`${unreadCounts[item.uuid]} unread order chat messages`"
+                                        >
+                                            <span class="h-2 w-2 rounded-full bg-orange-600" aria-hidden="true"></span>
+                                            {{ unreadCounts[item.uuid] }} new {{ unreadCounts[item.uuid] === 1 ? 'message' : 'messages' }}
+                                        </span>
+                                        <span v-else class="text-gray-400">-</span>
+                                    </td>
+
                                     <td class="px-4 py-2 border text-center">
                                         <Label>{{ item.total_price }}</Label>
                                     </td>
@@ -237,7 +305,7 @@ const MakeNewOrder = () =>{
 
                                 <tr v-if="orderList.data.length === 0">
                                     <td
-                                        colspan="7"
+                                        :colspan="canViewOrderChats ? 8 : 7"
                                         class="px-4 py-6 border text-center"
                                     >
                                         No orders found.

@@ -8,6 +8,7 @@ use App\Http\Controllers\Shop\ProduktController;
 use App\Http\Controllers\Shop\ShopController;
 use App\Http\Controllers\Shop\SupportChatController;
 use App\Http\Controllers\Shop\TrackingController;
+use App\Http\Controllers\OrderChatController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Customer\CustomerOrderController;
 
@@ -79,4 +80,15 @@ Route::middleware(['auth'])
 
         Route::get('/orders/{order}', [CustomerOrderController::class, 'show'])
             ->name('orders.show');
+
+        Route::get('/orders/{order}/chat', [OrderChatController::class, 'show'])
+            ->name('orders.chat.show');
+
+        Route::post('/orders/{order}/chat/typing', [OrderChatController::class, 'typing'])
+            ->middleware('throttle:60,1')
+            ->name('orders.chat.typing');
+
+        Route::post('/orders/{order}/chat/messages', [OrderChatController::class, 'send'])
+            ->middleware('throttle:10,1')
+            ->name('orders.chat.messages.store');
     });

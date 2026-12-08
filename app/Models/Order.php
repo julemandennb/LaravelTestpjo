@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Models\OrderProdukt;
 use App\Enum\OrderStatus;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -83,6 +85,25 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class); // user_id is the foreign key
+    }
+
+    public function chatConversation(): HasOne
+    {
+        return $this->hasOne(SupportConversation::class);
+    }
+
+    public function unreadCustomerChatMessages(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            SupportMessage::class,
+            SupportConversation::class,
+            'order_id',
+            'conversation_uuid',
+            'id',
+            'uuid',
+        )
+            ->where('support_messages.sender_type', SupportMessage::SENDER_CUSTOMER)
+            ->where('support_messages.seen', false);
     }
 
     // An order can have many products (many-to-many)

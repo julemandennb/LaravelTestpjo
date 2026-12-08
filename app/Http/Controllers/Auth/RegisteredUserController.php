@@ -51,6 +51,6 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(route('shop', absolute: false));
+        return redirect(route('customer.dashboard', absolute: false));
     }
 }

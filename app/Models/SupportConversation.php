@@ -13,6 +13,7 @@ class SupportConversation extends Model
     protected $fillable = [
         'uuid',
         'user_id',
+        'order_id',
         'status',
     ];
 
@@ -38,6 +39,11 @@ class SupportConversation extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(Order::class);
     }
 
     public function messages(): HasMany
