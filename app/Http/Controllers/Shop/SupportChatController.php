@@ -85,7 +85,9 @@ class SupportChatController extends Controller
             return null;
         }
 
-        $conversation = SupportConversation::where('uuid', $uuid)->first();
+        $conversation = SupportConversation::where('uuid', $uuid)
+            ->whereNull('order_id')
+            ->first();
 
         if ($conversation) {
             $request->session()->put(self::SESSION_KEY, $conversation->uuid);

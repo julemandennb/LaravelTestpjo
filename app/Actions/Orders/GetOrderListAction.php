@@ -3,6 +3,7 @@ namespace App\Actions\Orders;
 
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Spatie\Permission\Models\Permission;
 
 class GetOrderListAction
 {
@@ -22,6 +23,7 @@ class GetOrderListAction
             'phone',
             'total_price',
             'updated_at',
+            'unread_messages',
         ];
 
         if (!in_array($sort, $allowedSorts, true)) {
@@ -32,7 +34,16 @@ class GetOrderListAction
             $direction = 'desc';
         }
 
-        $orderList = Order::query()
+        $chatPermission = Permission::query()
+            ->where('name', 'canGetAllOrderChat')
+            ->first();
+        $canViewOrderChats = $chatPermission
+            && $request->user()?->hasPermissionTo($chatPermission);
+        if ($sort === 'unread_messages' && ! $canViewOrderChats) {
+            $sort = 'updated_at';
+        }
+
+        $orders = Order::query()
             ->select([
                 'uuid',
                 'total_price',
@@ -41,7 +52,15 @@ class GetOrderListAction
                 'phone',
                 'updated_at',
                 'status',
-            ])
+            ]);
+
+        if ($canViewOrderChats) {
+            $orders->withCount('unreadCustomerChatMessages');
+        } else {
+            $orders->selectRaw('0 as unread_customer_chat_messages_count');
+        }
+
+        $orders = $orders
             ->when($status !== 'all', function ($query) use ($status) {
                 $query->where('status', $status);
             })
@@ -51,13 +70,20 @@ class GetOrderListAction
                         ->orWhere('email', 'like', "%{$search}%")
                         ->orWhere('phone', 'like', "%{$search}%");
                 });
-            })
-            ->orderBy($sort, $direction)
-            ->paginate($perPage)
-            ->withQueryString();
+            });
+
+        if ($sort === 'unread_messages') {
+            $orders->orderBy('unread_customer_chat_messages_count', $direction)
+                ->orderByDesc('updated_at');
+        } else {
+            $orders->orderBy($sort, $direction);
+        }
+
+        $orderList = $orders->paginate($perPage)->withQueryString();
 
         return [
             'orderList' => $orderList,
+            'canViewOrderChats' => (bool) $canViewOrderChats,
             'filters' => [
                 'search' => $search,
                 'sort' => $sort,

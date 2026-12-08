@@ -8,6 +8,7 @@ import {formatDato} from '@/help/FormatFun.js';
 
 import Label from '@/Components/Label.vue'
 import DangerButton from '@/Components/DangerButton.vue';
+import OrderChat from '@/Components/OrderChat.vue';
 
 
 // Define the prop to receive the orderList
@@ -211,6 +212,11 @@ const deleteItme = () =>{
                         </table>
 
                     </div>
+
+                    <section class="mx-auto mt-8 max-w-2xl">
+                        <Label class="mb-3 block text-xl">Order chat</Label>
+                        <OrderChat :order-uuid="order.uuid" :is-staff="true" />
+                    </section>
 
                      <div class="overflow-x-auto flex justify-center mt-5"  >
                         <PrimaryButton @click="updata">opdate</PrimaryButton>

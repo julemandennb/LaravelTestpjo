@@ -2,7 +2,9 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import ShopLayout from '@/Layouts/ShopLayout.vue';
+import OrderChat from '@/Components/OrderChat.vue';
 import {formatDato,formatPrice,formatStatus} from '@/help/FormatFun.js';
+
 
 defineOptions({
     layout: ShopLayout,
@@ -104,6 +106,14 @@ const statusClass = (status) => {
                         <p><strong>Address:</strong> {{ order.address }}</p>
                         <p><strong>Postal code:</strong> {{ order.postNr }}</p>
                     </div>
+                </section>
+
+                <section class="rounded-2xl border border-gray-200 bg-white p-6">
+                    <h2 class="mb-4 text-xl font-bold text-gray-900">
+                        Order Chat
+                    </h2>
+
+                    <OrderChat :order-uuid="order.uuid" />
                 </section>
             </div>
 

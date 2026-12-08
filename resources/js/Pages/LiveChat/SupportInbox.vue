@@ -30,16 +30,41 @@ function addMessage(message) {
     }
 }
 
+function notifyMessagesRead(count) {
+    if (count) {
+        window.dispatchEvent(new CustomEvent('admin-unread-messages-read', {
+            detail: { type: 'livechat', count },
+        }));
+    }
+}
+
+async function receiveConversationMessage(message) {
+    addMessage(message);
+
+    if (
+        message.sender_type === 'customer'
+        && selectedConversation.value?.uuid === message.conversation_uuid
+    ) {
+        try {
+            const response = await axios.get(`/livechat/support/${message.conversation_uuid}`);
+            selectedConversation.value = response.data.conversation;
+            messages.value = response.data.messages;
+            notifyMessagesRead(response.data.marked_seen_count);
+        } catch (error) {
+            console.error('Unable to mark the support message as read:', error);
+        }
+    }
+
+    await refreshConversations();
+}
+
 function subscribeToConversation(uuid) {
     if (conversationChannelName) {
         window.Echo.leave(conversationChannelName);
     }
 
     conversationChannelName = `support.conversation.${uuid}`;
-    window.Echo.channel(conversationChannelName).listen('.SupportMessageSent', (message) => {
-        addMessage(message);
-        refreshConversations();
-    });
+    window.Echo.channel(conversationChannelName).listen('.SupportMessageSent', receiveConversationMessage);
 }
 
 async function refreshConversations() {
@@ -61,6 +86,7 @@ async function selectConversation(conversation) {
         const response = await axios.get(`/livechat/support/${conversation.uuid}`);
         selectedConversation.value = response.data.conversation;
         messages.value = response.data.messages;
+        notifyMessagesRead(response.data.marked_seen_count);
         subscribeToConversation(conversation.uuid);
         await refreshConversations();
     } catch (error) {

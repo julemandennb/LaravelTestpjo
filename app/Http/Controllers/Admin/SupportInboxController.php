@@ -25,20 +25,26 @@ class SupportInboxController extends Controller
 
     public function show(SupportConversation $conversation)
     {
-        $conversation->messages()
+        abort_if($conversation->order_id !== null, 404);
+
+        $unreadMessages = $conversation->messages()
             ->where('sender_type', SupportMessage::SENDER_CUSTOMER)
-            ->where('seen', false)
-            ->update(['seen' => true]);
+            ->where('seen', false);
+        $markedSeenCount = $unreadMessages->count();
+        $unreadMessages->update(['seen' => true]);
 
         return response()->json([
             'conversation' => $this->formatConversation($conversation->fresh()),
             'messages' => $conversation->messages()->oldest('id')->get()
                 ->map(fn (SupportMessage $message) => $this->formatMessage($message)),
+            'marked_seen_count' => $markedSeenCount,
         ]);
     }
 
     public function send(Request $request, SupportConversation $conversation)
     {
+        abort_if($conversation->order_id !== null, 404);
+
         $validated = $request->validate([
             'message' => ['required', 'string', 'max:5000'],
         ]);
@@ -59,12 +65,14 @@ class SupportInboxController extends Controller
     private function conversations(): array
     {
         return SupportConversation::query()
+            ->whereNull('order_id')
             ->with('latestMessage.sender')
             ->withCount([
                 'messages as unread_count' => fn ($query) => $query
                     ->where('sender_type', SupportMessage::SENDER_CUSTOMER)
                     ->where('seen', false),
             ])
+            ->orderByDesc('unread_count')
             ->latest('updated_at')
             ->get()
             ->map(fn (SupportConversation $conversation) => $this->formatConversation($conversation))
