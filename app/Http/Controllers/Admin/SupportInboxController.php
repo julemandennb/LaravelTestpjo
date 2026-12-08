@@ -93,6 +93,7 @@ class SupportInboxController extends Controller
             'id' => $message->id,
             'conversation_uuid' => $message->conversation_uuid,
             'sender_id' => $message->sender?->uuid,
+            'sender_name' => $message->sender?->name,
             'sender_type' => $message->sender_type,
             'text' => $message->text,
             'seen' => $message->seen,

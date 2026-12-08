@@ -3,6 +3,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { formatDato } from '@/help/FormatFun';
+
 
 const props = defineProps({
     conversations: {
@@ -174,10 +176,17 @@ onBeforeUnmount(() => {
                             :class="message.sender_type === 'support' ? 'justify-end' : 'justify-start'"
                         >
                             <p
-                                class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
+                                class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-base"
                                 :class="message.sender_type === 'support' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-900'"
                             >
                                 {{ message.text }}
+                                <span class="block text-xs" :class="message.sender_type === 'support' ? 'text-white' : 'text-gray-500'" v-if="message.created_at">
+                                    {{ formatDato(message.created_at) }}
+                                </span>
+
+                                <span class="block text-xs" :class="message.sender_type === 'support' ? 'text-white' : 'text-gray-500'" v-if="message.sender_type === 'support'">
+                                  {{ message.sender_name }}
+                                </span>
                             </p>
                         </div>
                         <p v-if="!selectedConversation && !conversations.length" class="text-sm text-gray-500">
