@@ -3,6 +3,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import axios from 'axios';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { formatDato } from '@/help/FormatFun';
+
 
 const props = defineProps({
     conversations: {
@@ -141,7 +143,7 @@ onBeforeUnmount(() => {
                             @click="selectConversation(conversation)"
                         >
                             <span class="flex items-center justify-between gap-2">
-                                <span class="truncate text-sm font-medium">Visitor {{ conversation.uuid.slice(0, 8) }}</span>
+                                <span class="truncate text-sm font-medium">Visitor {{conversation.Customer?.name ? (conversation.Customer?.name + ' ' + conversation.Customer?.uuid.slice(0, 8)) : conversation.uuid.slice(0, 8) }}</span>
                                 <span
                                     v-if="conversation.unread_count"
                                     class="rounded-full bg-orange-500 px-2 py-0.5 text-xs font-semibold text-white"
@@ -161,7 +163,7 @@ onBeforeUnmount(() => {
 
                 <section class="flex min-h-[65vh] flex-col">
                     <div v-if="selectedConversation" class="border-b border-gray-200 px-5 py-3">
-                        <h3 class="font-semibold">Visitor {{ selectedConversation.uuid.slice(0, 8) }}</h3>
+                        <h3 class="font-semibold">Visitor {{selectedConversation.Customer?.name ? (selectedConversation.Customer?.name + ' ' + selectedConversation.Customer?.uuid.slice(0, 8)) : selectedConversation.uuid.slice(0, 8) }}</h3>
                         <p class="text-xs text-gray-500">{{ selectedConversation.status }}</p>
                     </div>
 
@@ -174,10 +176,17 @@ onBeforeUnmount(() => {
                             :class="message.sender_type === 'support' ? 'justify-end' : 'justify-start'"
                         >
                             <p
-                                class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm"
+                                class="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-base"
                                 :class="message.sender_type === 'support' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-900'"
                             >
                                 {{ message.text }}
+                                <span class="block text-xs" :class="message.sender_type === 'support' ? 'text-white' : 'text-gray-500'" v-if="message.created_at">
+                                    {{ formatDato(message.created_at) }}
+                                </span>
+
+                                <span class="block text-xs" :class="message.sender_type === 'support' ? 'text-white' : 'text-gray-500'" v-if="message.sender_type === 'support'">
+                                  {{ message.sender_name }}
+                                </span>
                             </p>
                         </div>
                         <p v-if="!selectedConversation && !conversations.length" class="text-sm text-gray-500">

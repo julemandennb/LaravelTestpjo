@@ -2,6 +2,8 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import axios from 'axios';
 import ChatIcon from '@/Svg/ChatIcon.vue';
+import { formatDato } from '@/help/FormatFun';
+
 
 const isOpen = ref(false);
 const isLoading = ref(false);
@@ -219,6 +221,9 @@ onBeforeUnmount(() => {
                         :class="message.sender_type === 'customer' ? 'bg-orange-500 text-white' : 'bg-gray-100 text-gray-900'"
                     >
                         {{ message.text }}
+                        <span class="block text-xs" :class="message.sender_type === 'support' ? 'text-gray-500':'text-white'  " v-if="message.created_at">
+                            {{ formatDato(message.created_at) }}
+                        </span>
                     </p>
                 </div>
                 <p v-if="isLoading" class="text-sm text-gray-500">Starting chat...</p>
